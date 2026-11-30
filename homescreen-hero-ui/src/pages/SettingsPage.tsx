@@ -34,6 +34,7 @@ type RotationSettings = {
     sync_all_on_rotation: boolean;
     blacklisted_collections: string[];
     per_library_limits: Record<string, number>;
+    item_sort_limit: number;
 };
 type ConfigSaveResponse = { ok: boolean; path: string; message: string; env_override: boolean };
 type HealthComponent = { ok: boolean; error?: string | null };
@@ -208,6 +209,7 @@ export default function SettingsPage() {
         sync_all_on_rotation: true,
         blacklisted_collections: [],
         per_library_limits: {},
+        item_sort_limit: 100,
     });
     // Track input values as strings to allow empty fields while editing
     const [intervalInput, setIntervalInput] = useState("12");
@@ -1128,6 +1130,21 @@ export default function SettingsPage() {
                             </FieldRow>
                         )}
 
+                        <FieldRow label="Item sort limit" hint="How many items at the top of a collection get reordered for Random, Recently added and Rating item sorts. Each move is one Plex API call, so large values slow down rotations. 0 = all items.">
+                            <input
+                                type="number"
+                                min={0}
+                                value={rotationSettings.item_sort_limit ?? 100}
+                                onChange={(e) => {
+                                    const parsed = Number(e.target.value);
+                                    if (e.target.value !== "" && !Number.isNaN(parsed) && parsed >= 0) {
+                                        setRotationSettings((prev) => ({ ...prev, item_sort_limit: Math.floor(parsed) }));
+                                    }
+                                }}
+                                disabled={loadingRotation}
+                                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/70"
+                            />
+                        </FieldRow>
                         <FieldRow label="Group Order" hint="How groups are ordered for processing during rotation.">
                             <Listbox
                                 value={rotationSettings.group_order}

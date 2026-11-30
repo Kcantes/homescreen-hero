@@ -253,7 +253,6 @@ def cleanup_deleted_integration_sources(
 
 # Sort modes handled natively by Plex vs. ones we implement by reordering items
 PLEX_NATIVE_SORTS = {"release", "alpha"}
-MANUAL_SORT_LIMIT = 100  # Only the first N positions are reordered (each move is one API call)
 
 
 def _rating_key(item) -> tuple:
@@ -281,8 +280,10 @@ def order_items_for_sort(items: list, sort: str) -> list:
     return list(items)
 
 
-def apply_collection_item_sort(coll, sort: str) -> None:
-    # Apply item ordering to a collection. Smart collections can't be reordered by Plex
+def apply_collection_item_sort(coll, sort: str, limit: int = 100) -> None:
+    # Apply item ordering to a collection. Smart collections can't be reordered by Plex.
+    # For manual sorts, only the first `limit` positions are reordered (each move is one
+    # API call); 0 reorders everything.
     name = getattr(coll, "title", str(coll))
     try:
         if sort in PLEX_NATIVE_SORTS:
@@ -296,7 +297,9 @@ def apply_collection_item_sort(coll, sort: str) -> None:
 
         coll.sortUpdate(sort="custom")
         current = list(coll.items())
-        desired = order_items_for_sort(current, sort)[:MANUAL_SORT_LIMIT]
+        desired = order_items_for_sort(current, sort)
+        if limit > 0:
+            desired = desired[:limit]
         moves = 0
         for index, item in enumerate(desired):
             if current[index].ratingKey == item.ratingKey:
@@ -428,7 +431,9 @@ def apply_home_screen_selection(
                 )
                 # Apply collection sort if configured for this collection's group
                 if collection_sort and name in collection_sort:
-                    apply_collection_item_sort(coll, collection_sort[name])
+                    apply_collection_item_sort(
+                        coll, collection_sort[name], config.rotation.item_sort_limit
+                    )
         else:
             # Collection is either configured but not selected, or was previously rotated but removed from config
             if name in previously_rotated_names and name not in configured_names:

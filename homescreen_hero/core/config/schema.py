@@ -89,6 +89,11 @@ class RotationSettings(BaseModel):
         default_factory=dict,
         description="Maximum collections per library during rotation. Keys are library names, values are max counts.",
     )
+    item_sort_limit: int = Field(
+        default=100,
+        ge=0,
+        description="How many items at the top of a collection are reordered for 'random', 'recently_added' and 'rating' item sorts (one Plex API call per move). 0 = reorder all items.",
+    )
 
     @model_validator(mode="before")
     @classmethod

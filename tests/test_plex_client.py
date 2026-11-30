@@ -191,3 +191,21 @@ def test_apply_collection_item_sort_skips_manual_sort_for_smart_collection():
 
     assert coll.sort_calls == []
     assert [i.ratingKey for i in coll._items] == [1, 2]
+
+
+def test_apply_collection_item_sort_limit_only_reorders_top_items():
+    items = [FakeItem(i, float(i)) for i in range(1, 6)]
+    coll = FakeCollection(items)
+
+    plex_client.apply_collection_item_sort(coll, "rating", limit=2)
+
+    assert [i.ratingKey for i in coll._items] == [5, 4, 1, 2, 3]
+
+
+def test_apply_collection_item_sort_limit_zero_sorts_everything():
+    items = [FakeItem(i, float(i)) for i in range(1, 6)]
+    coll = FakeCollection(items)
+
+    plex_client.apply_collection_item_sort(coll, "rating", limit=0)
+
+    assert [i.ratingKey for i in coll._items] == [5, 4, 3, 2, 1]
