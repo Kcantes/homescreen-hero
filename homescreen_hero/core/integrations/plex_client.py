@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import time
 from typing import Any, Dict, Iterable, List, Set
 
@@ -250,6 +251,65 @@ def cleanup_deleted_integration_sources(
     }
 
 
+# Sort modes handled natively by Plex vs. ones we implement by reordering items
+PLEX_NATIVE_SORTS = {"release", "alpha"}
+MANUAL_SORT_LIMIT = 100  # Only the first N positions are reordered (each move is one API call)
+
+
+def _rating_key(item) -> tuple:
+    rating = getattr(item, "audienceRating", None)
+    if rating is None:
+        rating = getattr(item, "rating", None)
+    # Unrated items go last
+    return (rating is None, -(rating or 0))
+
+
+def _recently_added_key(item) -> tuple:
+    added = getattr(item, "addedAt", None)
+    return (added is None, -(added.timestamp() if added else 0))
+
+
+def order_items_for_sort(items: list, sort: str) -> list:
+    if sort == "random":
+        shuffled = list(items)
+        random.shuffle(shuffled)
+        return shuffled
+    if sort == "rating":
+        return sorted(items, key=_rating_key)
+    if sort == "recently_added":
+        return sorted(items, key=_recently_added_key)
+    return list(items)
+
+
+def apply_collection_item_sort(coll, sort: str) -> None:
+    # Apply item ordering to a collection. Smart collections can't be reordered by Plex
+    name = getattr(coll, "title", str(coll))
+    try:
+        if sort in PLEX_NATIVE_SORTS:
+            coll.sortUpdate(sort=sort)
+            logger.debug("Set sort order for '%s' to '%s'", name, sort)
+            return
+
+        if getattr(coll, "smart", False):
+            logger.warning("Cannot apply '%s' sort to smart collection '%s'", sort, name)
+            return
+
+        coll.sortUpdate(sort="custom")
+        current = list(coll.items())
+        desired = order_items_for_sort(current, sort)[:MANUAL_SORT_LIMIT]
+        moves = 0
+        for index, item in enumerate(desired):
+            if current[index].ratingKey == item.ratingKey:
+                continue
+            coll.moveItem(item, after=desired[index - 1] if index > 0 else None)
+            current = [c for c in current if c.ratingKey != item.ratingKey]
+            current.insert(index, item)
+            moves += 1
+        logger.debug("Sorted '%s' by '%s' (%d moves)", name, sort, moves)
+    except Exception:
+        logger.warning("Failed to update sort for '%s' (may be a smart collection)", name, exc_info=True)
+
+
 def apply_home_screen_selection(
     server: PlexServer,
     config: AppConfig,
@@ -368,11 +428,7 @@ def apply_home_screen_selection(
                 )
                 # Apply collection sort if configured for this collection's group
                 if collection_sort and name in collection_sort:
-                    try:
-                        coll.sortUpdate(sort=collection_sort[name])
-                        logger.debug("Set sort order for '%s' to '%s'", name, collection_sort[name])
-                    except Exception:
-                        logger.warning("Failed to update sort for '%s' (may be a smart collection)", name)
+                    apply_collection_item_sort(coll, collection_sort[name])
         else:
             # Collection is either configured but not selected, or was previously rotated but removed from config
             if name in previously_rotated_names and name not in configured_names:

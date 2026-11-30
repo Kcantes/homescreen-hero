@@ -207,9 +207,9 @@ class CollectionGroupConfig(BaseModel):
         default=None,
         description="Display order of picked collections on homescreen. 'custom' preserves the order defined in the collections list. None = random.",
     )
-    collection_sort: Optional[Literal["release", "alpha"]] = Field(
+    collection_sort: Optional[Literal["release", "alpha", "random", "recently_added", "rating"]] = Field(
         default=None,
-        description="Sort order for items within collections in this group. None = don't change.",
+        description="Sort order for items within collections in this group, applied when the collection is selected. 'random', 'recently_added' and 'rating' reorder items manually (not supported on smart collections). None = don't change.",
     )
     date_range: Optional[DateRange] = Field(
         default=None,

@@ -37,6 +37,8 @@ import { ConfirmDialog } from "../components/ui/confirm-dialog";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
+type CollectionSort = "release" | "alpha" | "random" | "recently_added" | "rating" | null;
+
 type DateRange = { start: string; end: string };
 
 type SmartGroupRule = {
@@ -60,7 +62,7 @@ type SmartGroupForm = {
     visibility_recommended: boolean;
     collection_selection?: "random" | "lru";
     collection_order?: "random" | "alpha" | null;
-    collection_sort?: "release" | "alpha" | null;
+    collection_sort?: CollectionSort;
     date_range?: DateRange | null;
     collections: string[];
 };
@@ -1051,31 +1053,23 @@ export default function SmartGroupDetailPage() {
                                         <span className="text-sm text-slate-300">Item Sort</span>
                                         <InfoTooltip text="Sort order for items within a collection when it gets selected." />
                                     </div>
-                                    <div className="inline-flex w-56 rounded-lg border border-slate-700 overflow-hidden">
-                                        {([
-                                            { value: null, label: "Default" },
-                                            { value: "release" as const, label: "Release" },
-                                            { value: "alpha" as const, label: "Alpha" },
-                                        ]).map(({ value, label }, i, arr) => {
-                                            const isSelected = form.collection_sort === value;
-                                            return (
-                                                <button
-                                                    key={label}
-                                                    type="button"
-                                                    onClick={() => setForm((p) => ({ ...p, collection_sort: value }))}
-                                                    className={`flex-1 px-3 py-1.5 text-xs font-medium text-center transition-all duration-200 ${
-                                                        i < arr.length - 1 ? "border-r border-slate-700" : ""
-                                                    } ${
-                                                        isSelected
-                                                            ? "bg-primary/15 text-white"
-                                                            : "bg-slate-900 text-slate-400 hover:bg-slate-800"
-                                                    }`}
-                                                >
-                                                    {label}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
+                                    <select
+                                        value={form.collection_sort ?? ""}
+                                        onChange={(e) =>
+                                            setForm((p) => ({
+                                                ...p,
+                                                collection_sort: (e.target.value || null) as CollectionSort,
+                                            }))
+                                        }
+                                        className="w-56 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 focus:outline-none focus:border-primary"
+                                    >
+                                        <option value="">Default</option>
+                                        <option value="random">Random</option>
+                                        <option value="recently_added">Recently added first</option>
+                                        <option value="rating">Highest rated first</option>
+                                        <option value="release">Release date (Plex)</option>
+                                        <option value="alpha">Alphabetical (Plex)</option>
+                                    </select>
                                 </div>
                             </div>
                         </div>

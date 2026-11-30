@@ -21,6 +21,20 @@ ANIME_LIST_CACHE_FILE = "anime-list-full.json"
 ANIME_LIST_MAX_AGE_SECONDS = 86400  # 24 hours
 
 
+def _scalar_tmdb_id(value: Any) -> Optional[int]:
+    # anime-lists now ships {"tv": 123} / {"movie": 123}; older data used a plain int.
+    if isinstance(value, dict):
+        value = next(iter(value.values()), None)
+    return value
+
+
+def _scalar_imdb_id(value: Any) -> Optional[str]:
+    # anime-lists now ships a list of IMDb ids; older data used a plain string.
+    if isinstance(value, list):
+        return value[0] if value else None
+    return value
+
+
 def _get_data_dir() -> Path:
     data_dir = Path(os.getenv("HSH_DATA_DIR", "data"))
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -77,8 +91,8 @@ def load_anime_id_map_by_anilist(
         if anilist_id is None:
             continue
         id_map[anilist_id] = {
-            "tmdb_id": entry.get("themoviedb_id"),
-            "imdb_id": entry.get("imdb_id"),
+            "tmdb_id": _scalar_tmdb_id(entry.get("themoviedb_id")),
+            "imdb_id": _scalar_imdb_id(entry.get("imdb_id")),
             "tvdb_id": entry.get("tvdb_id"),
             "type": entry.get("type"),
         }
@@ -100,8 +114,8 @@ def load_anime_id_map_by_mal(
         if mal_id is None:
             continue
         id_map[mal_id] = {
-            "tmdb_id": entry.get("themoviedb_id"),
-            "imdb_id": entry.get("imdb_id"),
+            "tmdb_id": _scalar_tmdb_id(entry.get("themoviedb_id")),
+            "imdb_id": _scalar_imdb_id(entry.get("imdb_id")),
             "tvdb_id": entry.get("tvdb_id"),
             "anilist_id": entry.get("anilist_id"),
             "type": entry.get("type"),

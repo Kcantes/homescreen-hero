@@ -130,3 +130,64 @@ def test_reorder_homescreen_collections_handles_each_library_separately(monkeypa
     assert applied == ["Movie A", "Movie B", "Show A", "Show B"]
     assert [hub.title for hub in movies.managedHubs()[:2]] == ["Movie A", "Movie B"]
     assert [hub.title for hub in shows.managedHubs()[:2]] == ["Show A", "Show B"]
+
+
+class FakeItem:
+    def __init__(self, key, rating=None, added=None):
+        self.ratingKey = key
+        self.audienceRating = rating
+        self.addedAt = added
+
+
+class FakeCollection:
+    def __init__(self, items, smart=False):
+        self.title = "Coll"
+        self.smart = smart
+        self._items = list(items)
+        self.sort_calls = []
+
+    def sortUpdate(self, sort):
+        self.sort_calls.append(sort)
+
+    def items(self):
+        return list(self._items)
+
+    def moveItem(self, item, after=None):
+        self._items = [i for i in self._items if i.ratingKey != item.ratingKey]
+        idx = 0 if after is None else [i.ratingKey for i in self._items].index(after.ratingKey) + 1
+        self._items.insert(idx, item)
+
+
+def test_apply_collection_item_sort_by_rating_puts_unrated_last():
+    items = [FakeItem(1, 5.0), FakeItem(2, None), FakeItem(3, 9.0), FakeItem(4, 7.0)]
+    coll = FakeCollection(items)
+
+    plex_client.apply_collection_item_sort(coll, "rating")
+
+    assert coll.sort_calls == ["custom"]
+    assert [i.ratingKey for i in coll._items] == [3, 4, 1, 2]
+
+
+def test_apply_collection_item_sort_random_keeps_all_items():
+    coll = FakeCollection([FakeItem(i) for i in range(20)])
+
+    plex_client.apply_collection_item_sort(coll, "random")
+
+    assert sorted(i.ratingKey for i in coll._items) == list(range(20))
+
+
+def test_apply_collection_item_sort_native_modes_use_plex_sort():
+    coll = FakeCollection([FakeItem(1)])
+
+    plex_client.apply_collection_item_sort(coll, "alpha")
+
+    assert coll.sort_calls == ["alpha"]
+
+
+def test_apply_collection_item_sort_skips_manual_sort_for_smart_collection():
+    coll = FakeCollection([FakeItem(1), FakeItem(2, 9.0)], smart=True)
+
+    plex_client.apply_collection_item_sort(coll, "rating")
+
+    assert coll.sort_calls == []
+    assert [i.ratingKey for i in coll._items] == [1, 2]

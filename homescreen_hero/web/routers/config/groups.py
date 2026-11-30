@@ -337,6 +337,22 @@ def list_group_sources(current_user: CurrentUser = Depends(require_admin)) -> Co
         third_party_names = {s.name for s in trakt_sources + letterboxd_sources + mdblist_sources + tmdb_sources + anilist_sources + mal_sources}
         plex_sources = [s for s in plex_sources if s.name not in third_party_names]
 
+        # Groups reference collections by name, so same-named collections in
+        # different libraries are merged into a single entry.
+        merged_plex: dict[str, CollectionSourcesResponse.CollectionSource] = {}
+        for src in plex_sources:
+            existing = merged_plex.get(src.name)
+            if existing is None:
+                merged_plex[src.name] = src
+                continue
+            libraries = [part.strip() for part in (existing.detail or "").split(",") if part.strip()]
+            if src.detail and src.detail not in libraries:
+                libraries.append(src.detail)
+            existing.detail = ", ".join(libraries) or None
+            if not existing.poster_url and src.poster_url:
+                existing.poster_url = src.poster_url
+        plex_sources = list(merged_plex.values())
+
         return CollectionSourcesResponse(
             plex=plex_sources,
             trakt=trakt_sources,
