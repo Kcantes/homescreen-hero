@@ -75,7 +75,7 @@ See the [Environment Variables](https://docs.homescreenhero.com/docs/getting-sta
 | `nightly` | Automated builds from `develop` branch (unstable) |
 
 ```bash
-docker pull trentferguson/homescreen-hero:latest
+docker pull ghcr.io/kcantes/homescreen-hero:latest
 ```
 
 ## Community Discord
