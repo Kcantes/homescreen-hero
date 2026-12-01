@@ -350,8 +350,10 @@ def run_rotation_once(
     pinned_visibility = get_pinned_visibility_map()
     collection_visibility.update(pinned_visibility)
 
-    # Build sort map from group settings
+    # Build sort map from group settings; per-collection overrides win over the group sort
+    from .db import get_collection_item_sorts
     collection_sort = build_collection_sort_map(config, smart_group_collections)
+    collection_sort.update(get_collection_item_sorts())
 
     # Apply the selection (or simulate if dry_run=True)
     applied = apply_home_screen_selection(

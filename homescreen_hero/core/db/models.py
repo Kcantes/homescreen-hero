@@ -401,6 +401,16 @@ class CollectionDisplayOrder(Base):
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
+class CollectionItemSort(Base):
+    # Per-collection item sort applied on every rotation (random, recently_added, rating...)
+    __tablename__ = "collection_item_sorts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    collection_name = Column(String, nullable=False, unique=True, index=True)
+    sort = Column(String, nullable=False)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
 class SeerrAutoRequest(Base):
     # Tracks items automatically requested via Seerr to avoid duplicates
     __tablename__ = "seerr_auto_requests"

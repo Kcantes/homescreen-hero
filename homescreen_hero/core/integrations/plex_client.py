@@ -253,6 +253,7 @@ def cleanup_deleted_integration_sources(
 
 # Sort modes handled natively by Plex vs. ones we implement by reordering items
 PLEX_NATIVE_SORTS = {"release", "alpha"}
+DYNAMIC_ITEM_SORTS = {"random", "recently_added", "rating"}
 
 
 def _rating_key(item) -> tuple:

@@ -42,6 +42,12 @@ from .sync_status import (
     get_sync_status,
     record_sync_result,
 )
+from .item_sorts import (
+    get_collection_item_sort,
+    get_collection_item_sorts,
+    rename_collection_item_sort,
+    set_collection_item_sort,
+)
 from .pinning import (
     get_display_order,
     get_pinned_collection_names,
@@ -84,6 +90,10 @@ __all__ = (
     "SourceSyncRecord",
     "get_sync_status",
     "record_sync_result",
+    "get_collection_item_sort",
+    "get_collection_item_sorts",
+    "rename_collection_item_sort",
+    "set_collection_item_sort",
     "get_display_order",
     "get_pinned_collection_names",
     "get_pinned_collections",

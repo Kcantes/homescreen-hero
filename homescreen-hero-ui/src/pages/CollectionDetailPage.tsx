@@ -298,7 +298,8 @@ export default function CollectionDetailPage() {
                         content_rating: editContentRating.trim() || null,
                         labels: editLabels,
                         collection_mode: editCollectionMode || null,
-                        collection_order: editCollectionOrder || null,
+                        collection_order:
+                            editCollectionOrder !== (collection?.collection_order || "") ? editCollectionOrder : null,
                     }),
                 }
             );
@@ -943,6 +944,9 @@ export default function CollectionDetailPage() {
                                                     {editCollectionOrder === "release" && "Release Date"}
                                                     {editCollectionOrder === "alpha" && "Alphabetical"}
                                                     {editCollectionOrder === "custom" && "Custom Order"}
+                                                    {editCollectionOrder === "random" && "Random (each rotation)"}
+                                                    {editCollectionOrder === "recently_added" && "Recently Added First (each rotation)"}
+                                                    {editCollectionOrder === "rating" && "Highest Rated First (each rotation)"}
                                                 </span>
                                                 <ChevronDown size={16} className="text-slate-400" />
                                             </Listbox.Button>
@@ -952,7 +956,10 @@ export default function CollectionDetailPage() {
                                                     { value: "release", label: "Release Date" },
                                                     { value: "alpha", label: "Alphabetical" },
                                                     { value: "custom", label: "Custom Order" },
-                                                ].map((option) => (
+                                                    { value: "random", label: "Random (each rotation)" },
+                                                    { value: "recently_added", label: "Recently Added First (each rotation)" },
+                                                    { value: "rating", label: "Highest Rated First (each rotation)" },
+                                                ].filter((option) => !collection?.smart || !["random", "recently_added", "rating"].includes(option.value)).map((option) => (
                                                     <Listbox.Option
                                                         key={option.value}
                                                         value={option.value}

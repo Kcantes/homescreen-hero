@@ -23,9 +23,16 @@ from homescreen_hero.core.db.pinning import (
     update_display_order,
 )
 from homescreen_hero.core.integrations.plex_client import (
+    DYNAMIC_ITEM_SORTS,
+    apply_collection_item_sort,
     get_plex_server,
     reorder_homescreen_collections,
     get_library_collections,
+)
+from homescreen_hero.core.db.item_sorts import (
+    get_collection_item_sort,
+    rename_collection_item_sort,
+    set_collection_item_sort,
 )
 from homescreen_hero.core.poster_proxy import (
     create_proxy_url,
@@ -554,6 +561,8 @@ def get_collection_details(
             order_map = {0: "release", 1: "alpha", 2: "custom"}
             collection_order = order_map.get(order_value)
 
+        # A per-collection rotation sort (random, rating...) takes precedence in the UI
+        collection_order = get_collection_item_sort(collection.title) or collection_order
         return CollectionDetailResponse(
             title=collection.title,
             library=library,
@@ -862,11 +871,28 @@ def update_collection(
             collection.modeUpdate(mode=request.collection_mode)
             updated = True
 
-        # Handle collection order
+        # Handle collection order. "" clears any per-collection rotation sort.
+        # random / recently_added / rating are stored and re-applied on every rotation.
         if request.collection_order is not None:
-            collection.sortUpdate(sort=request.collection_order)
+            order = request.collection_order
+            if order in DYNAMIC_ITEM_SORTS:
+                if getattr(collection, "smart", False):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Smart collections can't be reordered; use Release Date or Alphabetical.",
+                    )
+                apply_collection_item_sort(
+                    collection, order, config.rotation.item_sort_limit
+                )
+                set_collection_item_sort(collection_title, order)
+            else:
+                set_collection_item_sort(collection_title, None)
+                if order:
+                    collection.sortUpdate(sort=order)
             updated = True
 
+        if request.title is not None and request.title != collection_title:
+            rename_collection_item_sort(collection_title, request.title)
         if not updated:
             raise HTTPException(status_code=400, detail="No fields to update")
 
